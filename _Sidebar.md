@@ -1,25 +1,25 @@
 **GTA VI Radios**
 
-- [Inicio](https://github.com/Fernius07/GTA-VI-Radios/wiki/Home)
-- [Primeros pasos](https://github.com/Fernius07/GTA-VI-Radios/wiki/Primeros-Pasos)
-- [Arranque de la aplicación](https://github.com/Fernius07/GTA-VI-Radios/wiki/Arranque-de-la-Aplicacion)
+- [Home](https://github.com/Fernius07/GTA-VI-Radios/wiki/Home)
+- [Getting Started](https://github.com/Fernius07/GTA-VI-Radios/wiki/Getting-Started)
+- [App Bootstrap](https://github.com/Fernius07/GTA-VI-Radios/wiki/App-Bootstrap)
 
-**Motor de radio**
-- [Motor de radio](https://github.com/Fernius07/GTA-VI-Radios/wiki/Motor-de-Radio)
-- [Controlador useRadioPlayer](https://github.com/Fernius07/GTA-VI-Radios/wiki/Controlador-useRadioPlayer)
+**Radio Engine**
+- [Radio Engine](https://github.com/Fernius07/GTA-VI-Radios/wiki/Radio-Engine)
+- [useRadioPlayer Controller](https://github.com/Fernius07/GTA-VI-Radios/wiki/useRadioPlayer-Controller)
 
-**Datos**
-- [Catálogo de estaciones](https://github.com/Fernius07/GTA-VI-Radios/wiki/Catalogo-de-Estaciones)
-- [Internacionalización](https://github.com/Fernius07/GTA-VI-Radios/wiki/Internacionalizacion)
+**Data & i18n**
+- [Station Catalog](https://github.com/Fernius07/GTA-VI-Radios/wiki/Station-Catalog)
+- [Internationalization](https://github.com/Fernius07/GTA-VI-Radios/wiki/Internationalization)
 
-**Interfaz**
-- [Estructura y navegación](https://github.com/Fernius07/GTA-VI-Radios/wiki/Estructura-y-Navegacion)
-- [Vistas de estaciones](https://github.com/Fernius07/GTA-VI-Radios/wiki/Vistas-de-Estaciones)
-- [Vista Dial](https://github.com/Fernius07/GTA-VI-Radios/wiki/Vista-Dial)
-- [Barra del reproductor](https://github.com/Fernius07/GTA-VI-Radios/wiki/Barra-del-Reproductor)
-- [Componentes compartidos y estilos](https://github.com/Fernius07/GTA-VI-Radios/wiki/Componentes-Compartidos-y-Estilos)
+**Interface**
+- [App Structure and Navigation](https://github.com/Fernius07/GTA-VI-Radios/wiki/App-Structure-and-Navigation)
+- [Station Views](https://github.com/Fernius07/GTA-VI-Radios/wiki/Station-Views)
+- [Dial View](https://github.com/Fernius07/GTA-VI-Radios/wiki/Dial-View)
+- [Player Bar](https://github.com/Fernius07/GTA-VI-Radios/wiki/Player-Bar)
+- [Shared Components and Styling](https://github.com/Fernius07/GTA-VI-Radios/wiki/Shared-Components-and-Styling)
 
-**Despliegue**
-- [Build y despliegue](https://github.com/Fernius07/GTA-VI-Radios/wiki/Build-y-Despliegue)
+**Deployment**
+- [Build and Deployment](https://github.com/Fernius07/GTA-VI-Radios/wiki/Build-and-Deployment)
 
-- [Glosario](https://github.com/Fernius07/GTA-VI-Radios/wiki/Glosario)
+- [Glossary](https://github.com/Fernius07/GTA-VI-Radios/wiki/Glossary)
