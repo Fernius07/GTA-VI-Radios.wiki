@@ -47,8 +47,6 @@ Technical reference for GTA VI Radios, a React 19, Vite 6, and Tailwind CSS v4 w
 
 ## Architecture Diagram
 
-[![Architecture diagram](https://gitdiagram.com/diagram-badge.svg)](https://gitdiagram.com/fernius07/gta-vi-radios?utm_source=wiki&utm_medium=badge)
-
-[![Architecture diagram of fernius07/gta-vi-radios](https://gitdiagram.com/fernius07/gta-vi-radios/diagram.png)](https://gitdiagram.com/fernius07/gta-vi-radios?utm_source=wiki&utm_medium=picture)
+[![Architecture diagram of fernius07/gta-vi-radios](https://gitdiagram.com/fernius07/gta-vi-radios/diagram.png)](https://gitdiagram.com/fernius07/gta-vi-radios?utm_source=readme&utm_medium=picture)
 
 `index.html` mounts `src/main.tsx`, which runs `initProductionGuard()` and renders `src/App.tsx`. `App.tsx` connects navigation tabs, genre filters, search, language switching, and keyboard shortcuts to `useRadioPlayer`. Playback timing and track lookups live in `src/lib/radioEngine.ts` backed by `src/data/stations.ts`, `src/data/stationsEn.ts`, and `src/data/tracklists.ts`.
