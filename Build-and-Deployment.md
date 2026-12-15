@@ -19,11 +19,9 @@ During `vite build` (`apply: 'build'`, `enforce: 'post'`), `productionObfuscator
 
 ## Audio hosting with Cloudflare R2
 
-Because the 25 station MP3s total roughly 7.3 GB (~71 MB to ~690 MB per file), `local-audio/` is gitignored and hosted in Cloudflare R2 for production:
+Because the 25 station MP3s total roughly 7.3 GB (~71 MB to ~690 MB per file), the audio files are excluded from Git and hosted in a public Cloudflare R2 bucket named by each station's `audioFile` slug (`flash-fm.mp3`, `v-rock.mp3`, etc.). In production, `VITE_AUDIO_BASE_URL` points to the bucket's public URL without a trailing slash.
 
-1. Create a public R2 bucket and enable its Public Development URL (or attach a custom domain).
-2. Upload all 25 MP3 files to the bucket root using each station's `audioFile` slug (`flash-fm.mp3`, `v-rock.mp3`, etc.).
-3. Configure an R2 CORS policy so browsers can send byte-range requests and read range headers:
+The R2 bucket exposes `GET` and `HEAD` over CORS and allows the `Range` request header so browsers can stream byte ranges directly and inspect range response headers:
 
 ```json
 [
@@ -39,8 +37,6 @@ Because the 25 station MP3s total roughly 7.3 GB (~71 MB to ~690 MB per file), `
   }
 ]
 ```
-
-4. Set `VITE_AUDIO_BASE_URL` in Vercel project environment variables to the public bucket base URL without a trailing slash.
 
 ## Vercel configuration (`vercel.json`)
 

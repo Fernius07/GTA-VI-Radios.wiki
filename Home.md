@@ -7,11 +7,11 @@ Technical reference for GTA VI Radios, a React 19, Vite 6, and Tailwind CSS v4 w
 
 ## Documentation Map
 
-### Setup and startup
+### Configuration and startup
 
 | Page | Covers |
 |---|---|
-| [Getting Started](https://github.com/Fernius07/GTA-VI-Radios/wiki/Getting-Started) | Dependencies, npm scripts, TypeScript config, `local-audio/`, and `VITE_AUDIO_BASE_URL` |
+| [Project Configuration](https://github.com/Fernius07/GTA-VI-Radios/wiki/Project-Configuration) | Dependencies, npm scripts, TypeScript config, and `VITE_AUDIO_BASE_URL` |
 | [App Bootstrap](https://github.com/Fernius07/GTA-VI-Radios/wiki/App-Bootstrap) | `index.html`, `src/main.tsx`, static assets, and `initProductionGuard` |
 
 ### Playback and timing
