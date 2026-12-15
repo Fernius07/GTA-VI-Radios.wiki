@@ -1,28 +1,19 @@
-# Player Bar (`PlayerBar`)
+# Player Bar
 
-`src/components/PlayerBar.tsx` is the persistent audio control center. It adapts cleanly across viewports.
+`src/components/PlayerBar.tsx` renders the persistent bottom transport bar in two responsive layouts.
 
-## Mobile (< md)
+## Mobile mini-player (`< md`)
 
-Single-row floating mini-player positioned above the bottom navigation bar, styled with a gradient derived from the station's accent color and `backdrop-blur-xl`:
-- `xs` artwork (`StationArtwork`) and `MarqueeText` showing the track title or station name.
-- Live indicator (pulsing green dot `animate-pulse`) paired with artist and station name.
-- Compact controls: previous, next, and play/pause/buffering.
-- Bottom 2 px accent line that glows while playing.
+Rendered on matte `--surface-base` with a top hairline border (`--border-hairline`) and a 2px green live bar along the bottom edge when playing:
+- Left side: `xs` `StationArtwork` (with active equalizer bars when playing) and two stacked `MarqueeText` lines (track title or station name above artist/station status with a pulsing live dot when playing).
+- Right side: compact `SkipBack`, `SkipForward`, and `Play`/`Pause` buttons.
 
-## Desktop (>= md)
+## Desktop player (`>= md`)
 
-Three-column grid (`max-w-[1800px]`):
-1. **Left:** `sm` artwork, live badge, and scrolling marquees for track and station.
-2. **Center:** shuffle/random, previous, play/pause, next, and live/progress indicators.
-3. **Right:** volume slider, mute toggle, FM static toggle (`onToggleFmStatic`), and favorite toggle (`onToggleFavorite`).
+Uses a full-width 3-column grid (`grid w-full grid-cols-[minmax(0,1fr)_minmax(280px,448px)_minmax(0,1fr)] items-center gap-4`) inside a `px-6 py-3` footer so the station block stays anchored 24px from the left edge and volume stays 24px from the right edge regardless of viewport width:
 
-## Props and Volume
+1. **Left column**: `sm` `StationArtwork`, a `min-w-0` text block containing the track/station `MarqueeText` lines and `Directo` / `Live` status pill, and the favorite `Heart` button placed directly beside the text (`flex min-w-0 items-center gap-1.5`, `shrink-0 p-1.5`) so it stays close to the text rather than stretching across the column.
+2. **Center column**: `Shuffle`, `SkipBack`, `Play`/`Pause`, `SkipForward`, and the `FM` static toggle (`onToggleFmStatic`), centered above a live signal bar with status text on the left and `font-mono-meta` frequency on the right.
+3. **Right column**: mute button (`VolumeX`, `Volume1`, or `Volume2` based on level) and the volume `<input type="range">` (`spotify-slider h-1 min-w-0 flex-1 rounded-full`) inside a `w-36` container so `min-w-0` prevents Chromium's default range width from overflowing the container.
 
-`PlayerBarProps` connects `App.tsx` and `useRadioPlayer` to the presentation layer. Effective volume accounts for mute state and selects between `VolumeX`, `Volume1`, or `Volume2` icons.
-
-## Subcomponents
-
-- `StationArtwork` — station covers with size presets and pulsing equalizer animation.
-- `MarqueeText` — scrolls overflowing text; its `watchKey` prop (station ID, track/artist, language, and playback state) forces re-measurement and resets scroll position.
-- Localized strings sourced from `UI_TEXT[lang].player` and `UI_TEXT[lang].hero` (see [Internationalization](https://github.com/Fernius07/GTA-VI-Radios/wiki/Internationalization)).
+See also [Shared Components and Styling](https://github.com/Fernius07/GTA-VI-Radios/wiki/Shared-Components-and-Styling).

@@ -1,25 +1,27 @@
 # `useRadioPlayer` Controller
 
-The `useRadioPlayer` hook (`src/hooks/useRadioPlayer.ts`) acts as the React bridge between the UI and the [Radio Engine](https://github.com/Fernius07/GTA-VI-Radios/wiki/Radio-Engine). It exposes the `RadioPlayerController` interface.
+`src/hooks/useRadioPlayer.ts` bridges the React UI and [Radio Engine](https://github.com/Fernius07/GTA-VI-Radios/wiki/Radio-Engine), managing a single `HTMLAudioElement`, Media Session metadata, and the FM tuning burst.
 
-## Responsibilities
+## `RadioPlayerController`
 
-- Manages a single persistent `HTMLAudioElement` (`audioRef`).
-- Handles playback intent (`wantPlayRef`), buffering state, station selection, volume/mute controls, and session resets.
-- Synchronizes audio playback with the simulated live timeline: `needsInitialSeekRef` and `applyLiveSeekAndPlay` align the stream to the live broadcast position whenever switching stations or starting playback.
+Returned fields and callbacks:
+- State: `session`, `currentStation`, `currentTrack`, `isPlaying`, `isBuffering`, `audioError`, `isMuted`
+- Actions: `selectStation`, `togglePlay`, `nextStation`, `prevStation`, `tuneRandomStation`, `toggleFavorite`, `setVolume`, `toggleMute`, `toggleFmStatic`, `resetSessionRandomly`
 
-## `RadioPlayerController` Contract
+## Audio lifecycle and live sync
 
-Exposes the session (`RadioSessionState`), active station, current track (`CurrentTrackInfo`), live position (`livePosition`), duration metrics, and actions such as `selectStation`, `togglePlay`, `nextStation`, `prevStation`, `setVolume`, `toggleMute`, `tuneRandomStation`, and more.
+- A single `Audio` instance (`audioRef`) is mounted once with `preload="metadata"`, `loop=true`, `playsinline`, and `x-webkit-airplay="allow"`.
+- On station load (`loadStationInAudio`), `needsInitialSeekRef` is flagged. Once `loadedmetadata` or `canplay` fires, `applyLiveSeekAndPlay` seeks `audio.currentTime` to `getLivePositionSeconds(...)` and calls `audio.play()` if `wantPlayRef.current` is true.
+- Whenever playback starts from pause (`togglePlay` or re-clicking the active station), it re-seeks to the current `getLivePositionSeconds(...)` so the audio stays synced to the live clock.
+- A 1-second `setInterval` checks the current track via `syncCurrentTrack(station, pos, dur)` using either `audio.currentTime` (when actively playing) or `getLivePositionSeconds(...)` (when paused). It compares a `"stationId:trackIndex:trackStart"` ref and only calls `setCurrentTrack` when the station or track changes, avoiding per-second full-tree re-renders.
 
-## Media Session and Lock Screen Artwork
+## Document title, Media Session, and lock screen artwork
 
-For mobile lock screens, Apple CarPlay, and Bluetooth car stereos, `src/lib/mediaArtwork.ts` uses an offscreen `<canvas>` to render an **opaque 512×512 PNG** (data URL) combining the station's gradient and logo (`getStationLockscreenArtwork`). This avoids compatibility issues on devices that reject `.webp` or transparent artwork. The generated image is assigned to `navigator.mediaSession.artwork`.
+- When playing, `document.title` updates to `"<Track Title> · <Station Name> — GTA VI Radio"` (or `"<Station Name> — GTA VI Radio"` on talk stations).
+- When `currentStation` changes, `getStationLockscreenArtwork` (`src/lib/mediaArtwork.ts`) draws the station background and cover logo onto a 512x512 offscreen `<canvas>` and exports an opaque PNG data URL. This avoids `.webp` and transparency rendering issues on iOS lock screens, Android, and Apple CarPlay.
+- `navigator.mediaSession.setPositionState({ duration: Infinity })` tells iOS Lock Screen and CarPlay to show a live indicator instead of the multi-hour MP3 length. If a browser rejects `Infinity`, a fallback block computes fresh `getCurrentTrack(...)` elapsed time against `currentTrackDuration`.
+- `seekto`, `seekbackward`, and `seekforward` action handlers are explicitly cleared (`null`), while `previoustrack` and `nexttrack` call `prevStation()` and `nextStation()`.
 
-## FM Static Effect
+## FM static burst
 
-`src/lib/fmStatic.ts` synthesizes a brief analog noise burst (`playFmTuningBurst`) when changing stations or tuning in for the first time. Controlled via the `fmStaticEnabled` session preference.
-
-## Away Notice
-
-When `awaySeconds` is 5 seconds or greater, the app can display a banner notifying the user of how long they were away while the stations continued broadcasting.
+`playFmTuningBurst(volume)` in `src/lib/fmStatic.ts` generates a short Web Audio API filtered noise burst whenever switching stations while `session.fmStaticEnabled` is true and audio is not muted.

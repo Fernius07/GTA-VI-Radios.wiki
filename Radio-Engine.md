@@ -1,44 +1,45 @@
 # Radio Engine
 
-The engine maintains continuous, persistent broadcasting across all 25 stations using client-side time simulation, `localStorage` persistence, and dynamic track derivation. It lives in `src/lib/radioEngine.ts`.
+`src/lib/radioEngine.ts` handles session persistence in `localStorage`, continuous live position calculation across all 25 stations, and active track resolution.
 
-## Session State (`RadioSessionState`)
+## Session state (`RadioSessionState`)
 
-| Field | Description |
+| Field | Purpose |
 |---|---|
-| `anchorTimestamp` | Unix timestamp (ms) when the listener's "radio world" was created. All stations advance from this point |
-| `stationOffsets` | Initial random offset (in seconds) per station |
-| `currentStationId` | Active or last selected station ID |
-| `favorites` | Array of favorite station IDs |
-| `volume` | Volume level between `0` and `1` |
-| `fmStaticEnabled` | Whether FM static noise plays when switching stations |
-| `lastSeenAt` | Timestamp from the previous session, used to calculate elapsed away time |
+| `anchorTimestamp` | Unix timestamp (ms) created when the listener session starts |
+| `stationOffsets` | Map of station ID to initial random offset in seconds |
+| `currentStationId` | Currently or last selected station ID |
+| `favorites` | Saved favorite station IDs |
+| `volume` | Volume from `0` to `1` |
+| `fmStaticEnabled` | Whether FM tuning static plays on station changes |
+| `lastSeenAt` | Timestamp updated periodically and on tab hide/unload |
 
-`SessionInitResult` indicates whether this is the user's first visit and how many seconds have elapsed since their last interaction (`awaySeconds`).
+## Lifecycle and storage
 
-## Lifecycle and Persistence
+State is stored under key `gta6_radio_live_session_v1`.
 
-The session is stored in `localStorage` under the key `gta6_radio_live_session_v1`.
+- `createFreshSession(existingPrefs?)` sets `anchorTimestamp` to `Date.now()`, picks random offsets for every station via `generateRandomOffsets()`, selects a random initial station via `pickRandomStationId()`, and defaults `volume` to `0.8` and `fmStaticEnabled` to `true` (preserving passed preferences on a manual reset).
+- `loadOrInitSession()` reads and validates stored JSON and returns `RadioSessionState` directly. If new stations have been added since the session was saved, it assigns random offsets for the missing IDs. If parsing fails or `currentStationId` is invalid, it initializes a fresh session.
+- `saveSession(state)` writes the serialized JSON with an updated `lastSeenAt`, wrapped in `try/catch` for environments where storage is blocked or full.
 
-- **`createFreshSession()`** — generates an `anchorTimestamp` with `Date.now()`, random station offsets (`generateRandomOffsets()`), a random initial station (`pickRandomStationId()`), and defaults (`volume: 0.8`, `fmStaticEnabled: true`).
-- **`loadOrInitSession()`** — reads and validates the saved JSON, assigns offsets to any newly added stations, computes `awaySeconds`, updates `lastSeenAt`, and falls back to `createFreshSession()` if parsing fails.
-- **`saveSession()`** — serializes state and updates `lastSeenAt`, wrapped in `try/catch` to handle storage quotas or private browsing restrictions.
+## Live position calculation
 
-## Simulated Live Time
+`getLivePositionSeconds(station, session, actualDuration?)` returns the current broadcast second:
 
-`getLivePositionSeconds()` computes the exact playback position of any station:
+1. Uses `actualDuration` from the loaded audio element when valid and greater than 0, otherwise falls back to `station.durationSeconds`.
+2. Takes elapsed seconds since `session.anchorTimestamp`.
+3. Computes `(offset + elapsed) % duration` so every station wraps cleanly and continues advancing even while paused or while the browser is closed.
 
-1. **Duration:** uses the actual audio element duration or, if unavailable, `station.durationSeconds`.
-2. **Elapsed time:** wall-clock seconds elapsed since `anchorTimestamp`.
-3. **Modulo wrap:** adds the station's base offset and applies `% duration`, so the broadcast loops seamlessly even across hours or days away.
+## Tracklists and active track lookup
 
-This makes stations "keep playing" even while the user is paused or has closed the browser.
+Track timestamps for music stations live in `src/data/tracklists.ts` (`STATION_TRACKLISTS`).
 
-## Tracklists and "Now Playing"
+`getCurrentTrack(stationId, positionSeconds, totalDuration)` returns a `CurrentTrackInfo` object containing:
+- `track` (title, artist, start time)
+- `nextTrack`
+- `trackElapsed` and `trackDuration`
+- `index` and `total`
 
-Music stations define their tracklists in `src/data/tracklists.ts` (`STATION_TRACKLISTS`).
+Talk stations without entries in `STATION_TRACKLISTS` return `null`. If `positionSeconds` comes in higher than a file's nominal duration or wraps near the loop boundary, it is normalized modulo the effective duration before finding the matching entry.
 
-- **`getCurrentTrack()`** — finds the track whose start time is less than or equal to the current live position and returns the active track, elapsed time (`trackElapsed`), duration (`trackDuration`), index, and upcoming track (`nextTrack`). Talk stations (without a tracklist) return `null`.
-- **`formatBroadcastTime()`** — formats seconds as `HH:MM:SS` or `MM:SS`.
-
-See also [useRadioPlayer Controller](https://github.com/Fernius07/GTA-VI-Radios/wiki/useRadioPlayer-Controller) and [Glossary](https://github.com/Fernius07/GTA-VI-Radios/wiki/Glossary).
+See also [useRadioPlayer Controller](https://github.com/Fernius07/GTA-VI-Radios/wiki/useRadioPlayer-Controller).

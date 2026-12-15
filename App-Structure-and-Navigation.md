@@ -1,34 +1,30 @@
-# App Structure, Navigation, and Filtering
+# App Structure and Navigation
 
-`src/App.tsx` is the root component: it connects user inputs (tabs, search, genre filters, keyboard shortcuts) to the playback engine (`useRadioPlayer`).
+`src/App.tsx` owns UI state (`lang`, `activeTab`, `selectedGenre`, `searchQuery`, `mobileMenuOpen`, `mobileSearchOpen`) and connects user actions to `useRadioPlayer`.
 
-## State and Composition
+## Layout and navigation
 
-`App` manages the active language (`lang`), active tab (`activeTab`: `'home' | 'favorites' | 'dial'`), selected genre (`selectedGenre`), and search query (`searchQuery`). It composes `Sidebar`, the main panels (`HeroBanner`, the `StationCard` grid, `DialView`), and at the bottom, `PlayerBar` and `MobileNav`.
+- `Sidebar` (`src/components/Sidebar.tsx`) is fixed on desktop (`lg` and up) and acts as a slide-over drawer on smaller viewports when `mobileMenuOpen` is true. It receives the memoized `localizedStations` array from `App` via its `stations` prop rather than re-localizing on every render.
+- `MobileNav` (`src/components/MobileNav.tsx`) renders a 3-button bottom bar (`Home`, `GTA Dial`, `Favorites`) on viewports below `md`, with a badge showing `favoritesCount` when above zero.
+- Header controls include a live search input (collapsible icon toggle on mobile), the `ES` / `EN` language switch, the `Explore` / `GTA Dial` view switcher, and the `New session` reset button.
 
-## Navigation
+`SidebarTab` is shared across `App`, `Sidebar`, and `MobileNav`: `'home' | 'favorites' | 'dial'`.
 
-Both navigation components share the `SidebarTab` type:
+## Filtering (`filteredStations`)
 
-- **`Sidebar`** — fixed desktop sidebar (slide-over drawer on mobile when `mobileOpen` is true). Includes the logo, navigation buttons with badges (such as favorites count), and a scrollable Spotify-style station library.
-- **`MobileNav`** — fixed bottom navigation bar for viewports smaller than `md`, featuring icons and badges.
+Computed with `useMemo` from `localizedStations`:
+1. If `activeTab === 'favorites'`, keeps only stations whose `id` is in `player.session.favorites`.
+2. If `selectedGenre !== 'Todas'`, filters by `base.category`.
+3. If `searchQuery` is non-empty, matches lowercase substrings across station `name`, `description`, `tagline`, `hosts`, translated genre label, base category, `frequency`, and both base and localized `styles`.
 
-## Search and Filtering
+## Keyboard shortcuts
 
-`filteredStations` is computed via `useMemo` in three stages:
+`App.tsx` attaches one `keydown` listener on `window`, depending only on the destructured stable player callbacks (`togglePlay`, `nextStation`, `prevStation`, `toggleMute`, `tuneRandomStation`). Events targeting `<input>`, `<textarea>`, or `contentEditable` elements are ignored.
 
-1. **Tab:** when `'favorites'` is active, stations not present in `player.session.favorites` are filtered out.
-2. **Genre:** if `selectedGenre` is not `'Todas'`, only stations matching that category are kept.
-3. **Search:** when a query is entered, performs a substring match across station name, description, slogan, hosts, genre, frequency, and style tags (in the active language).
-
-## Keyboard Shortcuts
-
-A single `keydown` listener on `window` (ignores `INPUT`, `TEXTAREA`, and editable elements):
-
-| Key | Action |
+| Key | Handler |
 |---|---|
-| `Space` | Play / pause |
-| `→` | Next station |
-| `←` | Previous station |
-| `M` | Mute / unmute |
-| `R` | Tune random station |
+| `Space` | `togglePlay()` |
+| `ArrowRight` | `nextStation()` |
+| `ArrowLeft` | `prevStation()` |
+| `M` | `toggleMute()` |
+| `R` | `tuneRandomStation()` |

@@ -1,41 +1,33 @@
-# Build, Audio Hosting, and Deployment
+# Build and Deployment
 
-## `vite.config.ts`
+## Vite setup (`vite.config.ts`)
 
-Plugins: `react()`, `tailwindcss()`, `localAudioPlugin()`, and `productionObfuscatorPlugin()`.
+Plugins registered in `defineConfig`: `react()`, `tailwindcss()`, `localAudioPlugin()`, and `productionObfuscatorPlugin()`.
 
 ### `localAudioPlugin`
-Development/preview middleware serving `/audio/*` from `./local-audio`. It guards against path traversal, reads file stats, parses the `Range` header, and streams byte ranges via `fs.createReadStream` (`206 Partial Content` responses). This enables instant seeking inside large MP3s without bundling 7.3 GB into `public/`.
 
-### `productionObfuscatorPlugin`
-Runs in the `generateBundle` hook (`enforce: 'post'`) to obfuscate JS chunks using `javascript-obfuscator`: hexadecimal identifiers, string array rotation and shuffling, base64 encoding, string splitting, and disabled console output.
+Attaches Connect middleware to both `vite` dev (`configureServer`) and `vite preview` (`configurePreviewServer`) for requests starting with `/audio/`:
+- Rejects path traversal (`..`, `/`, `\` inside the filename) with `400 Bad request`.
+- Sets `Accept-Ranges: bytes`, `Content-Type: audio/mpeg`, and `Cache-Control: public, max-age=3600`.
+- Parses `Range: bytes=start-end` headers and streams slices with `fs.createReadStream(filePath, { start, end })` returning `206 Partial Content` (or `416` on invalid ranges).
 
-### Additional Configuration
+### `productionObfuscatorPlugin` and Rollup chunks
 
-| Section | Setting | Value |
-|---|---|---|
-| `esbuild` | `drop` | `['console', 'debugger']` |
-| `esbuild` | `legalComments` | `'none'` |
-| `build` | `sourcemap` | `false` |
-| `build` | `minify` | `'esbuild'` |
-| `server` | `port` | `5173` |
+In `rollupOptions.output.manualChunks`, Vite splits third-party React (`react-vendor`), other `node_modules` (`vendor`), and tracklist data (`tracklists`).
 
-## Audio Hosting
+During `vite build` (`apply: 'build'`, `enforce: 'post'`), `productionObfuscatorPlugin` skips `react-vendor` and `vendor` chunks and obfuscates app JS chunks with `javascript-obfuscator` (hexadecimal identifiers, shuffled/rotated base64 string array, split strings, `disableConsoleOutput: true`). `esbuild` also strips `console`, `debugger`, and legal comments (`sourcemap: false`, `minify: 'esbuild'`).
 
-The 25 MP3 files total roughly 7.3 GB (71 MB to 690 MB each), so `local-audio/` is listed in `.gitignore` (GitHub enforces a 100 MB per-file limit) and excluded from static deployments.
+## Audio hosting with Cloudflare R2
 
-### Cloudflare R2
-1. Create a public bucket (e.g., `gta6-radio-audio`).
-2. Enable the *Public Development URL* or attach a custom domain.
-3. Upload all 25 `.mp3` files to the bucket root using each station's exact slug (`flash-fm.mp3`, `v-rock.mp3`, etc.).
-4. Configure CORS to allow `GET`, `HEAD`, and the `Range` header.
+Because the 25 station MP3s total ~7.3 GB (between ~71 MB and ~690 MB per file), `local-audio/` is gitignored and stored in Cloudflare R2 for production:
 
-### `VITE_AUDIO_BASE_URL`
-Left empty in local development; set in Vercel to the bucket's public URL **without a trailing slash**.
+1. Create a public R2 bucket and enable its Public Development URL (or custom domain).
+2. Upload the 25 MP3 files to the bucket root named by each station's `audioFile` slug (`upload-to-r2.ps1` in the repo root automates uploading from `local-audio/`).
+3. Configure R2 CORS to permit `GET`, `HEAD`, and the `Range` request header (and expose `Content-Range` / `Content-Length` / `Accept-Ranges`).
+4. Set `VITE_AUDIO_BASE_URL` in Vercel environment variables to the public bucket base URL without a trailing slash.
 
-## Vercel (`vercel.json`)
+## Vercel configuration (`vercel.json`)
 
-- **Security headers:** `X-Frame-Options: DENY`, `X-Content-Type-Options: nosniff`, strict referrer policy, and disabled camera, microphone, and geolocation permissions.
-- **SPA rewrites:** `/(.*)` → `/index.html`.
-
-See also [Getting Started](https://github.com/Fernius07/GTA-VI-Radios/wiki/Getting-Started) and [Station Catalog](https://github.com/Fernius07/GTA-VI-Radios/wiki/Station-Catalog).
+- Adds security headers on `/(.*)`: `X-Frame-Options: DENY`, `X-Content-Type-Options: nosniff`, `Referrer-Policy: strict-origin-when-cross-origin`, and `Permissions-Policy: camera=(), microphone=(), geolocation=()`.
+- Serves `/.well-known/discord` with `Content-Type: text/plain; charset=utf-8`.
+- Rewrites all routes (`/(.*)`) to `/index.html` for SPA routing.

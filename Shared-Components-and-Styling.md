@@ -1,33 +1,34 @@
 # Shared Components and Styling
 
-## `StationArtwork`
+## `StationArtwork` (`src/components/StationArtwork.tsx`)
 
-Renders station artwork consistently across six size presets and `full-bleed` mode.
+Renders square cover tiles consistently across the UI with six size presets:
 
-| Preset | Context | Classes |
+| Preset | Dimensions & radius | Padding |
 |---|---|---|
-| `xs` | Compact list / mini-player | `w-11 h-11 rounded-md p-1.5` |
-| `sm` | Sidebar / compact view | `w-14 h-14 rounded-lg p-2` |
-| `mobileHero` | Mobile hero banner | `w-20 h-20 rounded-xl p-2.5` |
-| `md` | Grid card | `w-full aspect-square rounded-xl p-3.5 sm:p-5` |
-| `lg` | Featured / hero view | `w-44 h-44 sm:w-52 sm:h-52 rounded-2xl p-6` |
-| `xl` | Detail view | `w-64 h-64 lg:w-[312px] lg:h-[312px] rounded-2xl p-8` |
+| `xs` | `w-11 h-11 rounded-md` | `p-2` |
+| `sm` | `w-14 h-14 rounded-lg` | `p-2` |
+| `mobileHero` | `w-20 h-20 rounded-lg` | `p-2` |
+| `md` | `w-full aspect-square rounded-lg` | `p-4` |
+| `lg` | `w-44 h-44 sm:w-52 sm:h-52 rounded-xl` | `p-6` |
+| `xl` | `w-64 h-64 lg:w-[312px] lg:h-[312px] rounded-xl` | `p-8` |
 
-When `station.fullBleed` is true, padding is removed and the image uses `object-cover`; otherwise, a diagonal radial gradient overlay creates a CD/vinyl sleeve aesthetic. Active `xs` and `sm` instances display an animated equalizer.
+Notes:
+- Applies `station.cardBg` behind transparent logos and strips padding (`!p-0`) with `object-cover` when `station.fullBleed` is true.
+- Renders a subtle `ring-1 ring-white/[0.08]` border.
+- Shows a 3-bar CSS equalizer overlay (`.eq-bar-1`, `.eq-bar-2`, `.eq-bar-3`) only for `xs` and `sm` tiles when `isPlaying` is true.
 
-## `MarqueeText`
+## `MarqueeText` (`src/components/MarqueeText.tsx`)
 
-Measures text overflow (`scrollWidth` vs `clientWidth`; considered overflowing when difference exceeds 2 px), re-measures when `watchKey` changes or via `ResizeObserver`, and animates scrolling when needed. Duration is clamped between 7 and 24 seconds:
+Measures `content.scrollWidth - container.clientWidth` inside `useLayoutEffect` whenever `watchKey` changes, and observes container resizes with a single `ResizeObserver` mounted once (`[]`).
 
-`duration = max(7, min(24, overflowPx / 35 × 2 + 4.5))`
+When overflow exceeds 2px (`overflowPx > 2`), it sets `--marquee-distance` (`-${overflowPx + 8}px`) and `--marquee-duration` (`7s` to `24s` proportional to overflow), applies `.marquee-fade` horizontal edge masking, and animates back and forth smoothly (`prefers-reduced-motion: reduce` disables animation).
 
-Uses CSS custom properties `--marquee-distance` and `--marquee-duration` along with the `.marquee-fade` mask.
+## Global CSS & theme tokens (`src/index.css`)
 
-## Global Stylesheet (`src/index.css`)
-
-- Tailwind CSS v4 (`@import "tailwindcss";`).
-- `color-scheme: dark`, background `#09090b`, foreground `#fafafa`, horizontal overflow suppressed, and tap highlight disabled.
-- Minimal scrollbars and `.no-scrollbar` utility.
-- **Equalizer:** `@keyframes eq-bounce` (vertical scale 0.25–1), `.eq-bar` base class, and variants `.eq-bar-1` (0 s / 0.72 s), `.eq-bar-2` (0.2 s / 0.58 s), `.eq-bar-3` (0.35 s / 0.82 s).
-- **Slider** `.spotify-slider`: 4 px rounded track with a 12 px white thumb that scales with a shadow on hover.
-- **Dial:** `.dial-stage` variables (see [Dial View](https://github.com/Fernius07/GTA-VI-Radios/wiki/Dial-View)).
+- Tailwind CSS v4 (`@import "tailwindcss";`) with `color-scheme: dark`.
+- Surface and border tokens: `--surface-base: #0f0f10`, `--surface-panel: #141415`, `--surface-card: #19191b`, `--surface-hover: #232325`, `--border-hairline: rgba(255, 255, 255, 0.08)`, `--border-strong: rgba(255, 255, 255, 0.14)`.
+- Text tokens: `--text-primary: #ededed`, `--text-secondary: #a1a1a6`, `--text-muted: #85858b`.
+- Accent and motion tokens: `--accent-primary: #1ed760`, `--ease-out-ui: cubic-bezier(0.22, 1, 0.36, 1)`.
+- Typography classes: `body` uses `'Plus Jakarta Sans'`, `.font-display` uses `'Plus Jakarta Sans'` with `-0.025em` tracking, and `.font-mono-meta` uses `'JetBrains Mono'` with `font-variant-numeric: tabular-nums`.
+- `.spotify-slider` customizes the 4px track and 12px thumb transition (`0.14s var(--ease-out-ui)`).

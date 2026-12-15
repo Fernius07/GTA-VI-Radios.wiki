@@ -1,21 +1,38 @@
 # Station Catalog
 
-Defined in `src/data/stations.ts`, this module serves as the central database of all radio stations.
+Station definitions live in `src/data/stations.ts`.
 
-## `RadioStation` Model
+## `RadioStation` interface
 
-TypeScript interface holding each station's metadata: identifier (`slug`), name, frequency, tagline/slogan, description, hosts, genres, audio filename, duration, cover image paths, and theme colors (such as `accentColor`). It also includes `fullBleed`, a boolean indicating that the artwork is square and should fill the card edge-to-edge without padding.
+| Field | Type | Notes |
+|---|---|---|
+| `id` | `string` | URL-safe slug (`flash-fm`, `v-rock`, etc.) |
+| `name` | `string` | Display name |
+| `frequency` | `string` | Dial frequency (`92.4 FM`, `AM 1050`, etc.) |
+| `tagline` | `string` | Short Spanish tagline |
+| `description` | `string` | Station summary |
+| `hosts` | `string?` | Optional host names |
+| `styles` | `string[]` | Subgenre tags shown in Hero and cards |
+| `category` | `Exclude<GenreCategory, 'Todas'>` | Filter category |
+| `cover` | `string` | Path under `public/` (e.g. `/covers/flash-fm.webp`) |
+| `audioFile` | `string` | MP3 filename (e.g. `flash-fm.mp3`) |
+| `durationSeconds` | `number` | Broadcast duration used for offset generation and modulo fallback |
+| `songCount` | `number?` | Optional metadata count |
+| `cardBg` | `string` | Background CSS color or gradient behind transparent emblems |
+| `accentColor` | `string` | Hex color for station theming (also used in lock screen artwork canvas) |
+| `fullBleed` | `boolean?` | When true, artwork fills the tile edge-to-edge without padding |
 
 ## `GenreCategory`
 
-Union type defining valid filter categories (for example `'Pop & 80s'`, `'Rock & Metal'`, `'Todas'`). `'Todas'` acts as the wildcard category ("all stations").
+Union of filter tabs (`GENRE_CATEGORIES`):
+`'Todas'`, `'Pop & 80s'`, `'Hip-Hop & Urbano'`, `'Rock & Metal'`, `'Electrónica & Club'`, `'Latina, Caribe & África'`, `'Jazz, Soul & Blues'`, `'Country & Sur'`, `'Talk & Clásica'`.
 
-## `STATIONS`
+`'Todas'` matches all 25 stations in `STATIONS`.
 
-Master array containing all registered stations. Each entry references a cover image in `public/covers/` (such as `/covers/flash-fm.webp`, `/covers/vice-city-fm.webp`, `/covers/v-rock.webp`) and its corresponding MP3 file (`flash-fm.mp3`, `vice-city-fm.mp3`, etc.).
+## Audio URL resolution
 
-## Audio URL Resolution
+`getAudioUrl(station)` checks `import.meta.env.VITE_AUDIO_BASE_URL` (trailing slashes stripped):
+- When set: returns `${AUDIO_BASE_URL}/${station.audioFile}`.
+- When empty: returns `/audio/${station.audioFile}` for local Vite middleware serving.
 
-`getAudioUrl` resolves the audio URL at runtime based on `VITE_AUDIO_BASE_URL`: if set, it points to the remote bucket; otherwise, it falls back to local paths (see [Getting Started](https://github.com/Fernius07/GTA-VI-Radios/wiki/Getting-Started) and [Build and Deployment](https://github.com/Fernius07/GTA-VI-Radios/wiki/Build-and-Deployment)).
-
-English metadata translations are covered in [Internationalization](https://github.com/Fernius07/GTA-VI-Radios/wiki/Internationalization).
+English metadata overrides are stored separately in `src/data/stationsEn.ts`; see [Internationalization](https://github.com/Fernius07/GTA-VI-Radios/wiki/Internationalization).
